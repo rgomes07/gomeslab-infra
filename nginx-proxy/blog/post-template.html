@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Título do Artigo | GomesLab Blog</title>
+    <meta name="description" content="Guia prático de infraestrutura, redes e DevOps no GomesLab.">
+    <style>
+        :root {
+            --bg-primary: #060913;
+            --bg-card: rgba(17, 24, 39, 0.88);
+            --border: #1e293b;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --text-dim: #64748b;
+            --accent-cyan: #38bdf8;
+            --accent-emerald: #10b981;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            line-height: 1.75;
+        }
+
+        .container {
+            max-width: 820px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+
+        /* Navbar */
+        nav {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(6, 9, 19, 0.85);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(30, 41, 59, 0.8);
+        }
+
+        .nav-content {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 68px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: var(--text-main);
+            text-decoration: none;
+        }
+
+        .brand span {
+            color: var(--accent-cyan);
+        }
+
+        .back-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .back-link:hover {
+            color: var(--accent-cyan);
+        }
+
+        /* Artigo */
+        article {
+            padding: 3.5rem 0 5rem 0;
+        }
+
+        .article-header {
+            margin-bottom: 2.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .article-meta {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-family: ui-monospace, SFMono-Regular, monospace;
+            font-size: 0.82rem;
+            color: var(--text-dim);
+            margin-bottom: 1rem;
+        }
+
+        .badge-cat {
+            color: var(--accent-cyan);
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            padding: 3px 10px;
+            border-radius: 4px;
+        }
+
+        .article-header h1 {
+            font-size: clamp(1.8rem, 4vw, 2.5rem);
+            font-weight: 800;
+            line-height: 1.2;
+            letter-spacing: -0.5px;
+        }
+
+        .article-body h2 {
+            font-size: 1.45rem;
+            color: var(--text-main);
+            margin: 2.25rem 0 0.85rem 0;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px solid rgba(30, 41, 59, 0.7);
+        }
+
+        .article-body h3 {
+            font-size: 1.15rem;
+            color: var(--accent-cyan);
+            margin: 1.5rem 0 0.6rem 0;
+        }
+
+        .article-body p {
+            color: #cbd5e1;
+            margin-bottom: 1.15rem;
+            font-size: 1.02rem;
+        }
+
+        .article-body ul {
+            margin: 0 0 1.25rem 1.5rem;
+            color: #cbd5e1;
+        }
+
+        .article-body li {
+            margin-bottom: 0.45rem;
+        }
+
+        /* Blocos de Código e Comandos */
+        pre {
+            background: #0b1120;
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--accent-cyan);
+            border-radius: 8px;
+            padding: 1.15rem;
+            overflow-x: auto;
+            margin: 1.25rem 0;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.88rem;
+            color: #e2e8f0;
+            line-height: 1.55;
+        }
+
+        code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--accent-cyan);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.88em;
+        }
+
+        pre code {
+            background: transparent;
+            color: inherit;
+            padding: 0;
+        }
+
+        .callout {
+            background: var(--bg-card);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            border-left: 4px solid var(--accent-emerald);
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            margin: 1.5rem 0;
+            font-size: 0.95rem;
+            color: #cbd5e1;
+        }
+
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 2rem 0;
+            color: var(--text-dim);
+            font-size: 0.85rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-content">
+            <a href="/" class="brand">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2">
+                    <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+                    <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+                    <line x1="6" y1="6" x2="6.01" y2="6"></line>
+                    <line x1="6" y1="18" x2="6.01" y2="18"></line>
+                </svg>
+                Gomes<span>Lab</span>
+            </a>
+            <a href="/blog/" class="back-link">&larr; Voltar para todos os artigos</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <article>
+            <header class="article-header">
+                <div class="article-meta">
+                    <span class="badge-cat">Cloud &amp; Segurança</span>
+                    <span>Publicado em 29/11/2026</span>
+                    <span>&bull; 5 min de leitura</span>
+                </div>
+                <h1>Arquitetura do GomesLab: Cloudflare Edge, OCI e NGINX com SSL Full (Strict)</h1>
+            </header>
+
+            <div class="article-body">
+                <p>Neste artigo detalhamos como o tráfego externo chega até os contêineres do laboratório passando por múltiplas camadas de proteção sem expor o endereço IP real da instância na Oracle Cloud Infrastructure (OCI).</p>
+
+                <h2>1. Fluxo de Tráfego e Terminação TLS</h2>
+                <p>Toda requisição DNS passa pela Cloudflare com o proxy ativado (nuvem laranja). A comunicação entre a borda da Cloudflare e o servidor NGINX utiliza certificados <strong>Origin CA</strong> validados no modo <code>Full (Strict)</code>.</p>
+
+                <ul>
+                    <li><strong>Registro.br:</strong> Aponta os servidores DNS autoritativos para a Cloudflare.</li>
+                    <li><strong>Cloudflare WAF:</strong> Filtra bots maliciosos e aplica cache estático.</li>
+                    <li><strong>OCI Security Lists:</strong> Libera portas 80 e 443 apenas para as faixas de IP da Cloudflare.</li>
+                </ul>
+
+                <h2>2. Exemplo de Bloco de Comandos</h2>
+                <p>Para validar o status dos contêineres na rede isolada <code>webnet</code>, utilize o comando abaixo:</p>
+
+<pre><code>docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+docker network inspect webnet</code></pre>
+
+                <div class="callout">
+                    <strong>Nota de Infraestrutura:</strong> Mantenha sempre o arquivo <code>docker-compose.yml</code> versionado no Git para garantir recuperação rápida em caso de recriação da instância.
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <footer>
+        <div class="container">
+            <strong>GomesLab</strong> &bull; Engenharia de Infraestrutura, Redes &amp; DevOps
+        </div>
+    </footer>
+
+</body>
+</html>
