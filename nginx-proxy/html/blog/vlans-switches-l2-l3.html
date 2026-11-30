@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Segmentação de Redes com VLANs 802.1Q: Access e Trunk | GomesLab Blog</title>
+    <meta name="description" content="Guia prático sobre segmentação de redes Layer 2 com VLANs (IEEE 802.1Q), criação de VLANs, configuração de portas Access, Trunk e boas práticas em switches gerenciáveis.">
+    <style>
+        :root {
+            --bg-primary: #060913;
+            --bg-card: rgba(17, 24, 39, 0.88);
+            --border: #1e293b;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --text-dim: #64748b;
+            --accent-cyan: #38bdf8;
+            --accent-indigo: #818cf8;
+            --accent-emerald: #10b981;
+            --accent-amber: #f59e0b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            line-height: 1.75;
+        }
+
+        .container {
+            max-width: 840px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+
+        /* Navbar */
+        nav {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(6, 9, 19, 0.85);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(30, 41, 59, 0.8);
+        }
+
+        .nav-content {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 68px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: var(--text-main);
+            text-decoration: none;
+        }
+
+        .brand span {
+            color: var(--accent-cyan);
+        }
+
+        .back-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .back-link:hover {
+            color: var(--accent-cyan);
+        }
+
+        /* Artigo */
+        article {
+            padding: 3.5rem 0 5rem 0;
+        }
+
+        .article-header {
+            margin-bottom: 2.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .article-meta {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            font-family: ui-monospace, SFMono-Regular, monospace;
+            font-size: 0.82rem;
+            color: var(--text-dim);
+            margin-bottom: 1rem;
+        }
+
+        .badge-cat {
+            color: var(--accent-cyan);
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            padding: 3px 10px;
+            border-radius: 4px;
+        }
+
+        .article-header h1 {
+            font-size: clamp(1.8rem, 4vw, 2.5rem);
+            font-weight: 800;
+            line-height: 1.2;
+            letter-spacing: -0.5px;
+        }
+
+        .article-body h2 {
+            font-size: 1.45rem;
+            color: var(--text-main);
+            margin: 2.35rem 0 0.9rem 0;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px solid rgba(30, 41, 59, 0.7);
+        }
+
+        .article-body h3 {
+            font-size: 1.15rem;
+            color: var(--accent-cyan);
+            margin: 1.65rem 0 0.65rem 0;
+        }
+
+        .article-body p {
+            color: #cbd5e1;
+            margin-bottom: 1.15rem;
+            font-size: 1.02rem;
+        }
+
+        .article-body ul, .article-body ol {
+            margin: 0 0 1.35rem 1.5rem;
+            color: #cbd5e1;
+        }
+
+        .article-body li {
+            margin-bottom: 0.5rem;
+        }
+
+        /* Tabela Comparativa */
+        .table-wrapper {
+            overflow-x: auto;
+            margin: 1.5rem 0;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-card);
+            font-size: 0.92rem;
+        }
+
+        th, td {
+            padding: 0.85rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: rgba(15, 23, 42, 0.95);
+            color: var(--accent-cyan);
+            font-family: ui-monospace, SFMono-Regular, monospace;
+            font-size: 0.82rem;
+            text-transform: uppercase;
+        }
+
+        td {
+            color: #cbd5e1;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Blocos de Código e Comandos */
+        pre {
+            background: #0b1120;
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--accent-cyan);
+            border-radius: 8px;
+            padding: 1.15rem;
+            overflow-x: auto;
+            margin: 1.25rem 0;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.88rem;
+            color: #e2e8f0;
+            line-height: 1.55;
+        }
+
+        code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--accent-cyan);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.88em;
+        }
+
+        pre code {
+            background: transparent;
+            color: inherit;
+            padding: 0;
+        }
+
+        .callout {
+            background: var(--bg-card);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            border-left: 4px solid var(--accent-emerald);
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            margin: 1.5rem 0;
+            font-size: 0.95rem;
+            color: #cbd5e1;
+        }
+
+        .callout.warn {
+            border-color: rgba(245, 158, 11, 0.35);
+            border-left-color: var(--accent-amber);
+        }
+
+        .article-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 2.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .tech-tag {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-family: ui-monospace, monospace;
+        }
+
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 2rem 0;
+            color: var(--text-dim);
+            font-size: 0.85rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-content">
+            <a href="/" class="brand">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2">
+                    <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+                    <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+                    <line x1="6" y1="6" x2="6.01" y2="6"></line>
+                    <line x1="6" y1="18" x2="6.01" y2="18"></line>
+                </svg>
+                Gomes<span>Lab</span>
+            </a>
+            <a href="/blog/" class="back-link">&larr; Voltar para todos os artigos</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <article>
+            <header class="article-header">
+                <div class="article-meta">
+                    <span class="badge-cat">Redes &amp; Switches</span>
+                    <span>Publicado em 30/11/2026</span>
+                    <span>&bull; 6 min de leitura</span>
+                </div>
+                <h1>Segmentação de Redes com VLANs (IEEE 802.1Q): Criação, Portas Access e Trunk</h1>
+            </header>
+
+            <div class="article-body">
+                <p>Em ambientes corporativos ou laboratórios estruturados, manter todos os servidores, estações de trabalho, câmeras e interfaces de gerência na mesma rede plana (<em>flat network</em>) amplia a superfície de ataque e propaga tráfego de <em>broadcast</em> desnecessariamente. A solução padrão na Camada 2 (Enlace) é a segmentação lógica por meio de <strong>VLANs (Virtual Local Area Networks)</strong>.</p>
+
+                <h2>1. Como Funciona a Segmentação Lógica (802.1Q)</h2>
+                <p>Uma VLAN divide um único switch físico em múltiplos switches virtuais isolados. Dispositivos em VLANs diferentes não se comunicam diretamente na Camada 2, exigindo um dispositivo de Camada 3 (roteador, firewall ou switch L3) para rotear pacotes entre elas.</p>
+
+                <p>Para identificar a qual rede virtual cada quadro Ethernet pertence ao atravessar enlaces entre switches, o protocolo padrão <strong>IEEE 802.1Q</strong> insere uma etiqueta (<em>tag</em>) de 4 bytes no cabeçalho do quadro contendo o <strong>VLAN ID (VID)</strong>, que varia de <code>1</code> a <code>4094</code>.</p>
+
+<pre><code>[ Switch Core / Firewall ]
+           |
+           |  Porta Trunk (Tagged: VLANs 10, 20, 99)
+           v
+[   Switch de Acesso   ]
+   ├── Porta 01 (Access - VLAN 10) ──> Servidores / Containers (10.10.10.0/24)
+   ├── Porta 02 (Access - VLAN 20) ──> Estações / Usuários     (10.10.20.0/24)
+   └── Porta 24 (Access - VLAN 99) ──> Gerência Out-of-Band    (10.10.99.0/24)</code></pre>
+
+                <h2>2. Portas Access vs. Portas Trunk</h2>
+                <p>Na configuração de interfaces de um switch gerenciável, cada porta assume um papel específico conforme o equipamento conectado a ela:</p>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Característica</th>
+                                <th>Porta Access (Untagged)</th>
+                                <th>Porta Trunk (Tagged)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Uso Principal</strong></td>
+                                <td>Conectar dispositivos finais (hosts, PCs, servidores, impressoras).</td>
+                                <td>Interligar switches (uplink), firewalls, roteadores (Router-on-a-Stick) ou hypervisors (Proxmox/ESXi).</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Quantidade de VLANs</strong></td>
+                                <td>Transporta apenas <strong>1 VLAN</strong> de dados (além de opcionalmente 1 VLAN de voz).</td>
+                                <td>Transporta <strong>múltiplas VLANs</strong> simultaneamente pelo mesmo cabo físico.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Marcação 802.1Q</strong></td>
+                                <td>Quadros saem <strong>sem tag</strong> (<em>untagged</em>). O switch adiciona a tag internamente ao receber o quadro.</td>
+                                <td>Quadros saem <strong>com tag 802.1Q</strong> (<em>tagged</em>), exceto a VLAN Nativa (PVID).</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h2>3. Passo a Passo Genérico de Configuração</h2>
+                <p>Embora a sintaxe exata varie conforme o fabricante (Cisco IOS, Datacom DmOS, HP/Aruba Comware, Dell OS10 ou ExtremeXOS), a lógica operacional segue sempre a mesma sequência de quatro etapas:</p>
+
+                <h3>Etapa 1: Criar e Nomear as VLANs no Banco do Switch</h3>
+                <p>Antes de associar portas, as VLANs precisam existir na tabela do switch. Nomear cada VLAN facilita a auditoria futura:</p>
+
+<pre><code>configure terminal
+
+vlan 10
+ name SERVIDORES
+exit
+
+vlan 20
+ name USUARIOS
+exit
+
+vlan 99
+ name GERENCIA
+exit</code></pre>
+
+                <h3>Etapa 2: Configurar Portas em Modo Access</h3>
+                <p>Defina o modo da interface como <code>access</code> e vincule o ID da VLAN correspondente ao dispositivo final conectado:</p>
+
+<pre><code>interface ethernet 1/0/1
+ description Uplink_Servidor_Linux
+ switchport mode access
+ switchport access vlan 10
+ no shutdown
+exit
+
+interface ethernet 1/0/2
+ description Estacao_Trabalho_01
+ switchport mode access
+ switchport access vlan 20
+ no shutdown
+exit</code></pre>
+
+                <h3>Etapa 3: Configurar Portas em Modo Trunk (Uplink)</h3>
+                <p>Nas portas de interligação entre switches ou com o firewall, habilite o modo <code>trunk</code> e restrinja explicitamente quais VLANs têm permissão para trafegar nesse enlace:</p>
+
+<pre><code>interface ethernet 1/0/24
+ description Trunk_Para_Switch_Core
+ switchport mode trunk
+ switchport trunk native vlan 99
+ switchport trunk allowed vlan 10,20,99
+ no shutdown
+exit</code></pre>
+
+                <div class="callout warn">
+                    <strong>Atenção à VLAN Nativa (PVID):</strong> Em enlaces Trunk, quadros não marcados são associados à <em>Native VLAN</em>. Por segurança, altere a VLAN nativa padrão (VLAN 1) para uma VLAN dedicada e garanta que ambos os lados do cabo possuam exatamente a mesma configuração para evitar ataques de <em>VLAN Hopping</em>.
+                </div>
+
+                <h3>Etapa 4: Validar a Tabela de VLANs e Salvar a Configuração</h3>
+                <p>Após aplicar as alterações, verifique se as portas estão atribuídas corretamente e grave a configuração em memória não volátil (NVRAM/flash) para que não se perca em caso de reinicialização:</p>
+
+<pre><code>show vlan brief
+show interfaces trunk
+write memory</code></pre>
+
+                <div class="callout">
+                    <strong>Resumo Prático:</strong> Use portas <strong>Access</strong> sempre que o equipamento na ponta não souber interpretar tags 802.1Q, e reserve portas <strong>Trunk</strong> para uplinks entre switches, roteadores e servidores de virtualização com múltiplas interfaces virtuais.
+                </div>
+
+                <div class="article-tags">
+                    <span class="tech-tag">#VLAN</span>
+                    <span class="tech-tag">#IEEE802.1Q</span>
+                    <span class="tech-tag">#Switches</span>
+                    <span class="tech-tag">#AccessPort</span>
+                    <span class="tech-tag">#TrunkPort</span>
+                    <span class="tech-tag">#RedesL2</span>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <footer>
+        <div class="container">
+            <strong>GomesLab</strong> &bull; Engenharia de Infraestrutura, Redes &amp; DevOps
+        </div>
+    </footer>
+
+</body>
+</html>
