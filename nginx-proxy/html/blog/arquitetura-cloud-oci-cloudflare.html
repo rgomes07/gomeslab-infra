@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arquitetura Cloud & Segurança: OCI, Registro.br, Cloudflare e NGINX | GomesLab Blog</title>
+    <meta name="description" content="Passo a passo completo da infraestrutura do GomesLab: provisionamento de VM na Oracle Cloud (OCI), delegação DNS no Registro.br, proxy/WAF na Cloudflare, Security Lists e SSL Full (Strict).">
+    <style>
+        :root {
+            --bg-primary: #060913;
+            --bg-card: rgba(17, 24, 39, 0.88);
+            --border: #1e293b;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --text-dim: #64748b;
+            --accent-cyan: #38bdf8;
+            --accent-indigo: #818cf8;
+            --accent-emerald: #10b981;
+            --accent-amber: #f59e0b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            line-height: 1.75;
+        }
+
+        .container {
+            max-width: 840px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+
+        /* Navbar */
+        nav {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(6, 9, 19, 0.85);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(30, 41, 59, 0.8);
+        }
+
+        .nav-content {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 68px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: var(--text-main);
+            text-decoration: none;
+        }
+
+        .brand span {
+            color: var(--accent-cyan);
+        }
+
+        .back-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .back-link:hover {
+            color: var(--accent-cyan);
+        }
+
+        /* Artigo */
+        article {
+            padding: 3.5rem 0 5rem 0;
+        }
+
+        .article-header {
+            margin-bottom: 2.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .article-meta {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            font-family: ui-monospace, SFMono-Regular, monospace;
+            font-size: 0.82rem;
+            color: var(--text-dim);
+            margin-bottom: 1rem;
+        }
+
+        .badge-cat {
+            color: var(--accent-cyan);
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            padding: 3px 10px;
+            border-radius: 4px;
+        }
+
+        .article-header h1 {
+            font-size: clamp(1.8rem, 4vw, 2.5rem);
+            font-weight: 800;
+            line-height: 1.2;
+            letter-spacing: -0.5px;
+        }
+
+        .article-body h2 {
+            font-size: 1.45rem;
+            color: var(--text-main);
+            margin: 2.35rem 0 0.9rem 0;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px solid rgba(30, 41, 59, 0.7);
+        }
+
+        .article-body h3 {
+            font-size: 1.15rem;
+            color: var(--accent-cyan);
+            margin: 1.65rem 0 0.65rem 0;
+        }
+
+        .article-body p {
+            color: #cbd5e1;
+            margin-bottom: 1.15rem;
+            font-size: 1.02rem;
+        }
+
+        .article-body ul, .article-body ol {
+            margin: 0 0 1.35rem 1.5rem;
+            color: #cbd5e1;
+        }
+
+        .article-body li {
+            margin-bottom: 0.5rem;
+        }
+
+        /* Tabela */
+        .table-wrapper {
+            overflow-x: auto;
+            margin: 1.5rem 0;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-card);
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            padding: 0.85rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: rgba(15, 23, 42, 0.95);
+            color: var(--accent-cyan);
+            font-family: ui-monospace, SFMono-Regular, monospace;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+        }
+
+        td {
+            color: #cbd5e1;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Blocos de Código */
+        pre {
+            background: #0b1120;
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--accent-cyan);
+            border-radius: 8px;
+            padding: 1.15rem;
+            overflow-x: auto;
+            margin: 1.25rem 0;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.88rem;
+            color: #e2e8f0;
+            line-height: 1.55;
+        }
+
+        code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--accent-cyan);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.88em;
+        }
+
+        pre code {
+            background: transparent;
+            color: inherit;
+            padding: 0;
+        }
+
+        .callout {
+            background: var(--bg-card);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            border-left: 4px solid var(--accent-emerald);
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            margin: 1.5rem 0;
+            font-size: 0.95rem;
+            color: #cbd5e1;
+        }
+
+        .callout.warn {
+            border-color: rgba(245, 158, 11, 0.35);
+            border-left-color: var(--accent-amber);
+        }
+
+        .article-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 2.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .tech-tag {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-family: ui-monospace, monospace;
+        }
+
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 2rem 0;
+            color: var(--text-dim);
+            font-size: 0.85rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="nav-content">
+            <a href="/" class="brand">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2">
+                    <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
+                    <rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect>
+                    <line x1="6" y1="6" x2="6.01" y2="6"></line>
+                    <line x1="6" y1="18" x2="6.01" y2="18"></line>
+                </svg>
+                Gomes<span>Lab</span>
+            </a>
+            <a href="/blog/" class="back-link">&larr; Voltar para todos os artigos</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <article>
+            <header class="article-header">
+                <div class="article-meta">
+                    <span class="badge-cat">Cloud &amp; Segurança</span>
+                    <span>Publicado em 30/11/2026</span>
+                    <span>&bull; 8 min de leitura</span>
+                </div>
+                <h1>Arquitetura do GomesLab: Provisionamento OCI, Registro.br, Cloudflare Edge e Firewall em Camadas</h1>
+            </header>
+
+            <div class="article-body">
+                <p>Construir uma infraestrutura em nuvem segura para hospedar serviços reais exige mais do que apenas subir uma máquina virtual e apontar um domínio. Neste guia documentamos toda a arquitetura em produção do <strong>GomesLab</strong>, desde a criação da instância na <strong>Oracle Cloud Infrastructure (OCI)</strong> até a blindagem de borda com <strong>Cloudflare</strong>, <strong>Security Lists</strong> e terminação <strong>SSL/TLS Full (Strict)</strong>.</p>
+
+<pre><code>[ Cliente / Navegador ]
+          │  HTTPS (TLS 1.3)
+          ▼
+[    Registro.br     ] ──> Delegação NS Autoritativa
+          │
+          ▼
+[  Cloudflare Edge   ] ──> Proxy Reverso (Nuvem Laranja) + WAF + Ocultação de IP
+          │  HTTPS (Origin CA Certificate)
+          ▼
+[ OCI Security Lists ] ──> Firewall de Perímetro VCN (Libera APENAS IPs Cloudflare)
+          │
+          ▼
+[ Ubuntu 24.04 + UFW ] ──> NGINX Edge Gateway ──> Rede Docker Isolada (webnet)</code></pre>
+
+                <h2>1. Provisionamento da VM e Rede Virtual (VCN) na Oracle Cloud</h2>
+                <p>A base computacional do laboratório roda sobre uma instância Linux na OCI dentro de uma <strong>VCN (Virtual Cloud Network)</strong> dedicada:</p>
+                <ul>
+                    <li><strong>Sistema Operacional:</strong> Ubuntu 24.04 LTS (Minimal), priorizando baixo consumo de memória e atualizações de segurança de longo prazo.</li>
+                    <li><strong>Sub-rede Pública &amp; IP Reservado:</strong> Associação de um endereço IPv4 público estático (<em>Reserved Public IP</em>) para garantir que o endereço de origem da instância nunca mude após reinicializações.</li>
+                    <li><strong>Acesso Administrativo:</strong> Autenticação exclusivamente via chaves criptográficas SSH (<code>Ed25519</code>/<code>RSA 4096</code>), com login por senha desabilitado no daemon <code>sshd</code>.</li>
+                </ul>
+
+                <h2>2. Registro de Domínio no Registro.br e Delegação DNS na Cloudflare</h2>
+                <p>Após o registro do domínio <code>gomeslab.com.br</code> no <strong>Registro.br</strong>, a gestão da zona DNS foi delegada integralmente para a <strong>Cloudflare</strong> para obter proteção contra ataques DDoS, cache na borda e ocultação do IP real do servidor:</p>
+
+                <ol>
+                    <li><strong>Cadastro da Zona na Cloudflare:</strong> Ao adicionar o domínio na plataforma, a Cloudflare gera dois servidores de nomes autoritativos (ex: <code>ns1.cloudflare.com</code> e <code>ns2.cloudflare.com</code>).</li>
+                    <li><strong>Alteração de DNS no Registro.br:</strong> No painel do Registro.br, substituímos os servidores DNS padrão pelos endereços fornecidos pela Cloudflare (e desativamos/ajustamos registros DS de DNSSEC durante a transição até a propagação).</li>
+                    <li><strong>Configuração dos Registros A e CNAME (Proxied):</strong> Criamos o registro raiz (<code>@</code>) apontando para o IP público reservado da OCI e subdomínios via registros <code>CNAME</code> (como <code>portainer</code>, <code>grafana</code>, <code>uptime</code>, <code>vault</code> e <code>tools</code>), todos com o <strong>Proxy Status ativado (Nuvem Laranja)</strong>.</li>
+                </ol>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tipo</th>
+                                <th>Nome (Host)</th>
+                                <th>Destino / Conteúdo</th>
+                                <th>Proxy Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>A</code></td>
+                                <td><code>gomeslab.com.br</code></td>
+                                <td><code>&lt;IP_PUBLICO_OCI&gt;</code></td>
+                                <td>Proxied (Nuvem Laranja)</td>
+                            </tr>
+                            <tr>
+                                <td><code>CNAME</code></td>
+                                <td><code>portainer</code></td>
+                                <td><code>gomeslab.com.br</code></td>
+                                <td>Proxied (Nuvem Laranja)</td>
+                            </tr>
+                            <tr>
+                                <td><code>CNAME</code></td>
+                                <td><code>grafana</code></td>
+                                <td><code>gomeslab.com.br</code></td>
+                                <td>Proxied (Nuvem Laranja)</td>
+                            </tr>
+                            <tr>
+                                <td><code>CNAME</code></td>
+                                <td><code>uptime</code></td>
+                                <td><code>gomeslab.com.br</code></td>
+                                <td>Proxied (Nuvem Laranja)</td>
+                            </tr>
+                            <tr>
+                                <td><code>CNAME</code></td>
+                                <td><code>vault</code></td>
+                                <td><code>gomeslab.com.br</code></td>
+                                <td>Proxied (Nuvem Laranja)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h2>3. Blindagem de Perímetro: OCI Security Lists e Firewall do Sistema</h2>
+                <p>Com o proxy da Cloudflare ativo, consultas DNS públicas retornam apenas os IPs da borda da Cloudflare. Entretanto, se o IP real da instância OCI for descoberto por varreduras na internet, atacantes poderiam tentar acessar o NGINX diretamente ignorando o WAF. Para eliminar esse risco, aplicamos defesa em profundidade:</p>
+
+                <h3>Camada 1: OCI VCN Security Lists (Stateful Ingress Rules)</h3>
+                <p>Na <em>Security List</em> associada à sub-rede pública da instância na Oracle Cloud, removemos a regra genérica <code>0.0.0.0/0</code> para tráfego web e configuramos regras restritivas:</p>
+                <ul>
+                    <li><strong>Portas TCP 80 e 443:</strong> Liberadas <strong>exclusivamente</strong> para os blocos CIDR oficiais de IPv4 da Cloudflare. Qualquer requisição HTTP/HTTPS vinda de outro IP da internet é descartada antes mesmo de atingir a placa de rede da VM.</li>
+                    <li><strong>Porta TCP 22 (SSH):</strong> Restrita aos IPs administrativos confiáveis (ou acesso via OCI Bastion).</li>
+                </ul>
+
+                <h3>Camada 2: Firewall Local no Ubuntu (UFW / iptables)</h3>
+                <p>Dentro do sistema operacional, o <strong>UFW (Uncomplicated Firewall)</strong> atua como segunda barreira. Além disso, o Docker manipula diretamente a cadeia <code>DOCKER-USER</code> do <code>iptables</code>, por isso nenhum contêiner publica portas diretamente no host (<code>0.0.0.0:porta</code>) — todos se comunicam internamente através da rede bridge isolada <code>webnet</code>.</p>
+
+<pre><code># Verificação das portas expostas no host (apenas SSH, HTTP e HTTPS do NGINX)
+sudo ss -tulnp
+
+# Verificação das redes isoladas do Docker
+docker network ls</code></pre>
+
+                <h2>4. Criptografia Ponta a Ponta: SSL/TLS Full (Strict) e Origin CA</h2>
+                <p>Para impedir interceptação de tráfego (<em>Man-in-the-Middle</em>) entre os servidores da Cloudflare e a instância OCI, utilizamos o modo mais rigoroso de criptografia:</p>
+
+                <ol>
+                    <li><strong>Geração do Certificado Origin CA:</strong> No painel da Cloudflare (<em>SSL/TLS &rarr; Origin Server</em>), geramos um certificado gratuito válido por 15 anos cobrindo <code>gomeslab.com.br</code> e <code>*.gomeslab.com.br</code>.</li>
+                    <li><strong>Configuração nos Virtual Hosts do NGINX:</strong> Instalamos o par de chaves (<code>.pem</code> e <code>.key</code>) no contêiner do NGINX Reverse Proxy, forçando redirecionamento de HTTP (80) para HTTPS (443) com suporte a TLS 1.2 e TLS 1.3.</li>
+                    <li><strong>Ativação do Modo Full (Strict):</strong> Na Cloudflare, ativamos <code>Full (Strict)</code> e <em>Always Use HTTPS</em>, garantindo que a Cloudflare valide criptograficamente a autenticidade do certificado do nosso NGINX em cada conexão.</li>
+                </ol>
+
+<pre><code>server {
+    listen 443 ssl http2;
+    server_name gomeslab.com.br *.gomeslab.com.br;
+
+    ssl_certificate     /etc/nginx/certs/gomeslab-origin.pem;
+    ssl_certificate_key /etc/nginx/certs/gomeslab-origin.key;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+
+    # Cabeçalhos de segurança HTTP
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+}</code></pre>
+
+                <div class="callout warn">
+                    <strong>Ponto de Atenção sobre o Docker e iptables:</strong> Ao publicar portas com <code>ports: - "8080:80"</code> no Docker Compose, o Docker cria regras de DNAT que ignoram regras padrão do UFW. Sempre use <code>expose:</code> (ou <code>127.0.0.1:8080:80</code>) nos microsserviços internos para que apenas o NGINX Reverse Proxy consiga alcançá-los via rede interna.
+                </div>
+
+                <h2>5. Automação GitOps com GitHub Actions</h2>
+                <p>Toda alteração neste portal, nos artigos deste blog ou nas configurações dos Virtual Hosts é versionada no repositório <code>gomeslab-infra</code>. A cada <code>git push</code> na branch <code>main</code>, um workflow do <strong>GitHub Actions</strong> autentica via chave SSH na instância OCI, sincroniza os arquivos atualizados e recarrega o NGINX sem indisponibilidade (<em>zero-downtime reload</em>).</p>
+
+                <div class="callout">
+                    <strong>Resultado da Arquitetura:</strong> O IP real da instância na Oracle Cloud permanece invisível na internet pública, todo tráfego passa pelo filtro WAF da Cloudflare, a comunicação até o servidor é cifrada com certificados válidos e cada aplicação roda isolada em seu próprio contêiner Docker.
+                </div>
+
+                <div class="article-tags">
+                    <span class="tech-tag">#OCI</span>
+                    <span class="tech-tag">#OracleCloud</span>
+                    <span class="tech-tag">#Cloudflare</span>
+                    <span class="tech-tag">#RegistroBR</span>
+                    <span class="tech-tag">#SecurityLists</span>
+                    <span class="tech-tag">#NGINX</span>
+                    <span class="tech-tag">#SSLStrict</span>
+                    <span class="tech-tag">#GitOps</span>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <footer>
+        <div class="container">
+            <strong>GomesLab</strong> &bull; Engenharia de Infraestrutura, Redes &amp; DevOps
+        </div>
+    </footer>
+
+</body>
+</html>

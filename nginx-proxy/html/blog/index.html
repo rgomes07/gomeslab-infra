@@ -404,10 +404,10 @@
             <!-- Barra de Filtro por Tema -->
             <div class="filter-bar">
                 <button class="filter-btn active" data-filter="all">Todos</button>
+                <button class="filter-btn" data-filter="cloud">Cloud &amp; Segurança</button>
                 <button class="filter-btn" data-filter="redes">Redes &amp; Switches</button>
                 <button class="filter-btn" data-filter="linux">Linux &amp; Servidores</button>
                 <button class="filter-btn" data-filter="devops">Docker &amp; DevOps</button>
-                <button class="filter-btn" data-filter="cloud">Cloud &amp; Segurança</button>
             </div>
         </div>
     </header>
@@ -417,7 +417,24 @@
         <div class="container">
             <div class="posts-grid" id="posts-grid">
 
-                <!-- Artigo 1: VLANs -->
+                <!-- Artigo 1: Cloud & Segurança -->
+                <article class="post-card" data-category="cloud">
+                    <div class="post-meta">
+                        <span class="post-category">Cloud &amp; Segurança</span>
+                        <span>30 Nov 2026</span>
+                    </div>
+                    <h2><a href="/blog/arquitetura-cloud-oci-cloudflare.html">Arquitetura do GomesLab: Provisionamento OCI, Registro.br, Cloudflare Edge e Firewall em Camadas</a></h2>
+                    <p class="post-excerpt">Passo a passo completo da infraestrutura em nuvem: VM na Oracle Cloud, delegação DNS no Registro.br, subdomínios proxied, Security Lists da VCN e SSL Full (Strict).</p>
+                    <div class="post-tags">
+                        <span class="tech-tag">#OCI</span>
+                        <span class="tech-tag">#Cloudflare</span>
+                        <span class="tech-tag">#RegistroBR</span>
+                        <span class="tech-tag">#SecurityLists</span>
+                    </div>
+                    <a href="/blog/arquitetura-cloud-oci-cloudflare.html" class="read-more">Ler artigo &rarr;</a>
+                </article>
+
+                <!-- Artigo 2: VLANs -->
                 <article class="post-card" data-category="redes">
                     <div class="post-meta">
                         <span class="post-category">Redes &amp; Switches</span>
@@ -432,23 +449,6 @@
                         <span class="tech-tag">#Redes</span>
                     </div>
                     <a href="/blog/vlans-switches-l2-l3.html" class="read-more">Ler artigo &rarr;</a>
-                </article>
-
-                <!-- Artigo Modelo 2 -->
-                <article class="post-card" data-category="cloud">
-                    <div class="post-meta">
-                        <span class="post-category">Cloud &amp; Segurança</span>
-                        <span>Em breve</span>
-                    </div>
-                    <h2><a href="/blog/post-template.html">Arquitetura do GomesLab: Cloudflare Edge, OCI e NGINX com SSL Full (Strict)</a></h2>
-                    <p class="post-excerpt">Como estruturar um ambiente seguro em nuvem ocultando o IP de origem, aplicando certificados Origin CA e automatizando o deploy estático via GitHub Actions.</p>
-                    <div class="post-tags">
-                        <span class="tech-tag">#OCI</span>
-                        <span class="tech-tag">#Cloudflare</span>
-                        <span class="tech-tag">#NGINX</span>
-                        <span class="tech-tag">#GitOps</span>
-                    </div>
-                    <a href="/blog/post-template.html" class="read-more">Ver modelo &rarr;</a>
                 </article>
 
                 <!-- Artigo Modelo 3 -->
